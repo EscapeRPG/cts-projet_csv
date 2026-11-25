@@ -1,0 +1,64 @@
+{% macro cells(amounts, fields) %}
+    {% for field in fields|keys %}
+        <td class="int-row" style="padding-right: 5px;">{{ amounts is null ? '—' : (field == 'jetons' ? amounts[field] : amounts[field]|money) }}</td>
+    {% endfor %}
+{% endmacro %}
+
+{% import _self as table %}
+{% set fields = {cb: 'CB', especes: 'Esp.', cheque: 'Chq', jetons: 'Jetons', bl: 'BL', total: 'Total'} %}
+{% set empty = {cb: 0, especes: 0, cheque: 0, jetons: 0, bl: 0, total: 0} %}
+{% set stationTotals = empty %}
+<div class="stats-wrapper">
+    <div class="stats-panel">
+        <h2 class="releve-title">Station</h2>
+        <div class="releve-table-wrapper">
+            <table class="releve-table">
+                <thead>
+                <tr>
+                    <th>Équipement</th>
+                    {% for label in fields %}
+                        <th>{{ label }}</th>{% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for group in ['portiques', 'bornes'] %}
+                    {% set subtotal = empty %}
+                    {% for label, amounts in results.station[group] %}
+                        <tr>
+                            <td class="releve-item">{{ label }}</td>
+                            {{ table.cells(amounts, fields) }}
+                        </tr>
+                        {% if amounts is not null %}
+                            {% for field in fields|keys %}
+                                {% set subtotal = subtotal|merge({(field): subtotal[field] + amounts[field]}) %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                    <tr class="total recap">
+                        <th class="releve-item">Sous-total {{ group }}</th>
+                        {{ table.cells(group == 'bornes' and selectedLavages ? null : subtotal, fields) }}
+                    </tr>
+                    {% for field in fields|keys %}
+                        {% set stationTotals = stationTotals|merge({(field): stationTotals[field] + subtotal[field]}) %}
+                    {% endfor %}
+                {% endfor %}
+                {% for label, amounts in results.station.totauxBornes %}
+                    <tr class="total recap">
+                        <th class="releve-item">Total {{ label }}</th>{{ table.cells(amounts, fields) }}</tr>
+                {% endfor %}
+                {% for label, amounts in results.station.autres %}
+                    <tr>
+                        <td class="releve-item">{{ label }}</td>{{ table.cells(amounts, fields) }}</tr>
+                    {% for field in fields|keys %}
+                        {% set stationTotals = stationTotals|merge({(field): stationTotals[field] + amounts[field]}) %}
+                    {% endfor %}
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr class="calendar-total-row recap">
+                    <th>TOTAL</th>{{ table.cells(stationTotals, fields) }}</tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>

@@ -127,9 +127,14 @@
 
             <div class="app-container">
                 <fieldset class="app-category">
+                    <a href="{{ path('app_station_consultation') }}" class="app">
+                        <img src="{{ asset('img/apps/dates-donnees.png') }}" alt="consultation de relevés journaliers">
+                        <div class="inner-div">Relevés par période</div>
+                    </a>
+
                     <a href="{{ path('app_station_releves') }}" class="app">
                         <img src="{{ asset('img/apps/dates-donnees.png') }}" alt="relevés journaliers">
-                        <div class="inner-div">Relevés</div>
+                        <div class="inner-div">Édition de relevé</div>
                     </a>
 
                     <a href="{{ path('app_station_details_entry') }}" class="app">

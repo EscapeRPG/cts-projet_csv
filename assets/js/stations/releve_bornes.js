@@ -79,7 +79,23 @@ function calculateRows(form) {
 
     sections.forEach((totals, name) => updateTotalRow(form.querySelector(`[data-section-total="${name}"]`), totals));
     groups.forEach((totals, name) => updateTotalRow(form.querySelector(`[data-subtotal="${name}"]`), totals));
-    const dayRevenue = [...sections.values()].reduce((sum, totals) => sum + totals.total, 0);
+    updateVentilationAdjustment(form, groups.get('portiques') ?? emptyTotals());
+    return [...sections.values()].reduce((sum, totals) => sum + totals.total, 0);
+}
+
+function updateVentilationAdjustment(form, portiques) {
+    const adjustment = {...portiques};
+    form.querySelectorAll('[data-ventilation-input]').forEach((input) => {
+        const field = input.dataset.ventilationInput;
+        adjustment[field] -= field === 'jetons' ? Math.trunc(decimalValue(input)) : centsValue(input);
+    });
+    form.querySelectorAll('[data-ventilation-adjustment]').forEach((cell) => {
+        const field = cell.dataset.ventilationAdjustment;
+        cell.textContent = field === 'jetons' ? String(adjustment[field]) : formatMoney(adjustment[field]);
+    });
+}
+
+function updateDailyRevenue(form, dayRevenue) {
     const output = form.querySelector('[data-ca-day]');
     const outputHT = form.querySelector('[data-ca-day-ht]');
     if (output instanceof HTMLElement) output.textContent = formatMoney(dayRevenue);
@@ -95,17 +111,19 @@ function updateTotalRow(row, totals) {
     });
 }
 
-function recalculate(form) {
-    calculateBornes(form);
-    calculateRows(form);
-}
-
 function initReleveCalculations(root = document) {
     root.querySelectorAll('[data-releve-form]').forEach((form) => {
         if (!(form instanceof HTMLFormElement) || form.dataset.calculationsInitialized === '1') return;
         form.dataset.calculationsInitialized = '1';
-        form.addEventListener('input', () => recalculate(form));
-        recalculate(form);
+        calculateBornes(form);
+        const initialRevenue = calculateRows(form);
+        const importedRevenue = Number(form.dataset.importedDailyRevenue ?? initialRevenue);
+        const importDifference = importedRevenue - initialRevenue;
+        updateDailyRevenue(form, importedRevenue);
+        form.addEventListener('input', () => {
+            calculateBornes(form);
+            updateDailyRevenue(form, calculateRows(form) + importDifference);
+        });
     });
 }
 

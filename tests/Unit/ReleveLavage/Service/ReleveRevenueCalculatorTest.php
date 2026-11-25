@@ -3,6 +3,7 @@
 namespace App\Tests\Unit\ReleveLavage\Service;
 
 use App\Organisation\Entity\Centre;
+use App\ReleveLavage\Repository\PortiqueImporteRepository;
 use App\ReleveLavage\Repository\ReleveEquipementRepository;
 use App\ReleveLavage\Repository\RelevePrestationRepository;
 use App\ReleveLavage\Repository\ReleveProduitRepository;
@@ -27,6 +28,7 @@ final class ReleveRevenueCalculatorTest extends TestCase
             $repositories[] = $repository;
         }
 
+        $repositories[] = $this->createStub(PortiqueImporteRepository::class);
         $revenue = (new ReleveRevenueCalculator(...$repositories))->getAnnualRevenueBreakdown(
             $station,
             new \DateTimeImmutable('2024-02-29 15:30:00'),
@@ -58,6 +60,7 @@ final class ReleveRevenueCalculatorTest extends TestCase
             $repositories[] = $repository;
         }
 
+        $repositories[] = $this->createStub(PortiqueImporteRepository::class);
         $calculator = new ReleveRevenueCalculator(...$repositories);
         $date = new \DateTimeImmutable('2026-09-23 15:30:00');
         $months = $calculator->getMonthlyRevenues($station, $date);

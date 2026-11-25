@@ -17,6 +17,10 @@ final class CreateReleveJournalierType extends AbstractType
             ->add('commentaire', TextareaType::class, [
                 'required' => false,
             ])
+            ->add('ventilationLavages', CollectionType::class, [
+                'entry_type' => VentilationLavageType::class,
+                'prototype' => false,
+            ])
             ->add('relevesEquipements', CollectionType::class, [
                 'entry_type' => ReleveEquipementType::class,
                 'label' => false,

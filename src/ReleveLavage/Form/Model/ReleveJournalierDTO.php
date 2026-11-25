@@ -18,4 +18,7 @@ final class ReleveJournalierDTO
     /** @var list<RelevePrestation> */
     public array $relevesPrestations = [];
 
+    /** @var array<string, array{cb: string, especes: string, cheque: string, bl: string, jetons: int}> */
+    public array $ventilationLavages = [];
+
 }

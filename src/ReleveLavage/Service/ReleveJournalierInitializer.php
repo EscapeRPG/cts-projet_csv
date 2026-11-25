@@ -65,6 +65,21 @@ final readonly class ReleveJournalierInitializer
                 }
             }
 
+            if ($equipement->getCategorie() === CategorieEquipement::BORNE) {
+                $portique = $equipement->getPortiqueAssocie();
+                $numero = $portique?->getNumeroPortiqueImport();
+                $import = $numero !== null && $portique->isActive() ? ($imports[$numero] ?? null) : null;
+
+                if ($import !== null) {
+                    $ligne
+                        ->setTotalCb($import['totalCb'])
+                        ->setTotalEspeces($import['totalEspeces'])
+                        ->setTotalCheque('0.00')
+                        ->setTotalJetons($import['totalJetons'])
+                        ->setTotalBl('0.00');
+                }
+            }
+
             $releve->addReleveEquipement($ligne);
         }
 

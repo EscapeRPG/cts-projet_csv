@@ -2,9 +2,10 @@
     <div class="summary releve-summary-panel">
         <div class="ca-summary">
             <span class="panel-tools-title">CA du jour</span>
-            <strong data-ca-day>{{ releveTotals.caJourCents|money }}</strong>
+            {% set dailyRevenueCents = importedDailyRevenueCents ?? releveTotals.caJourCents %}
+            <strong data-ca-day>{{ dailyRevenueCents|money }}</strong>
             <span class="panel-tools-title">Cumul HT</span>
-            <strong data-ca-day-ht>{{ (releveTotals.caJourCents / 1.2)|money }}</strong>
+            <strong data-ca-day-ht>{{ (dailyRevenueCents / 1.2)|money }}</strong>
         </div>
     </div>
 

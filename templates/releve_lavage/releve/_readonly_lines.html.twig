@@ -28,7 +28,7 @@
                             </td>
 
                             {% for name in fields|keys %}
-                                {% set value = attribute(line, name) %}
+                                {% set value = amountsInCents|default(false) ? attribute(line.values, name) / 100 : attribute(line, name) %}
                                 {% set lineTotal = lineTotal + value %}
 
                                 <td>{{ value|number_format(2, ',', ' ') }} €</td>

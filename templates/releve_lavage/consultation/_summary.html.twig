@@ -1,0 +1,18 @@
+<div class="pro-stats-panel">
+    <div class="summary releve-summary-panel">
+        <div class="ca-summary">
+            <span class="panel-tools-title">CA de la période</span>
+            <strong>{{ results.period|money }}</strong>
+            <span class="panel-tools-title">Cumul HT</span>
+            <strong>{{ (results.period / 1.2)|money }}</strong>
+        </div>
+    </div>
+
+    <div class="releve-commentaire">
+        {% for comment in results.comments %}
+            <p><strong>{{ comment.date|date('d/m/Y') }}</strong> {{ comment.text|nl2br }}</p>
+        {% else %}
+            <p>Aucun commentaire</p>
+        {% endfor %}
+    </div>
+</div>

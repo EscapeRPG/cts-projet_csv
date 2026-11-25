@@ -6,7 +6,8 @@ use App\Utilisateur\Entity\User;
 use App\Organisation\Enum\TypeCentre;
 use App\Organisation\Repository\StationLavageRepository;
 use App\ReleveLavage\Service\ReleveDayViewBuilder;
-use App\ReleveLavage\Service\ReleveRevenueCalculator;
+use App\ReleveLavage\Service\ConsultationLavage;
+use App\ReleveLavage\Repository\PortiqueImporteRepository;
 use App\ReleveLavage\Service\RelevePeriodSummary;
 use App\ReleveLavage\Repository\ReleveJournalierRepository;
 use App\Utilisateur\Security\UserScopeResolver;
@@ -82,7 +83,6 @@ final class ReleveJournalierController extends AbstractController
         Request                 $request,
         StationLavageRepository $repo,
         ReleveDayViewBuilder    $viewBuilder,
-        ReleveRevenueCalculator $revenueCalculator,
     ): Response
     {
         $user = $this->getUser();
@@ -110,7 +110,6 @@ final class ReleveJournalierController extends AbstractController
         return $this->render('releve_lavage/_day_details.html.twig', [
             'selectedStation' => $station,
             'selectedDate' => $selectedDate,
-            'annualRevenues' => $revenueCalculator->getAnnualRevenues($station, new \DateTimeImmutable()),
             ...$viewBuilder->build($station, $selectedDate, $user, $request),
         ]);
     }
@@ -156,6 +155,53 @@ final class ReleveJournalierController extends AbstractController
             'start' => $start ?: $referenceDate->modify('first day of this month')->format('Y-m-d'),
             'end' => $end ?: $referenceDate->modify('last day of this month')->format('Y-m-d'),
             'error' => $error,
+        ]);
+    }
+
+    #[Route('/astikoto/stations/consultation', name: 'app_station_consultation', methods: ['GET'])]
+    public function consultation(
+        Request $request,
+        StationLavageRepository $stations,
+        ConsultationLavage $consultation,
+    ): Response {
+        $centreIds = $this->scopeResolver->centreIds(TypeCentre::STATION_LAVAGE);
+        $stationId = $request->query->getInt('station');
+        $station = $stationId > 0 ? $stations->findOneStationInScope($stationId, $centreIds) : null;
+        if ($stationId > 0 && $station === null) {
+            throw $this->createNotFoundException(self::ERROR);
+        }
+
+        $today = new \DateTimeImmutable('today');
+        $start = $request->query->getString('debut', $today->format('Y-m-01'));
+        $end = $request->query->getString('fin', $today->format('Y-m-d'));
+        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $start);
+        $to = \DateTimeImmutable::createFromFormat('!Y-m-d', $end);
+        $services = array_values(array_intersect(
+            PortiqueImporteRepository::LAVAGES,
+            array_filter($request->query->all('lavages'), 'is_string'),
+        ));
+        $error = null;
+        if (!$from || !$to || $from->format('Y-m-d') !== $start || $to->format('Y-m-d') !== $end) {
+            $error = 'Veuillez renseigner deux dates valides.';
+        } elseif ($from > $to) {
+            $error = 'La date de fin doit être égale ou postérieure à la date de début.';
+        }
+
+        $template = 'releve_lavage/consultation.html.twig';
+        $data = [
+            'selectedStation' => $station, 'start' => $start, 'end' => $end,
+            'lavages' => PortiqueImporteRepository::LAVAGES, 'selectedLavages' => $services,
+            'error' => $error,
+            'results' => $error === null && $station !== null ? $consultation->forPeriod($station, $from, $to, $services) : null,
+        ];
+
+        if ($request->isXmlHttpRequest()) {
+            return $this->renderBlock($template, 'consultation_results', $data);
+        }
+
+        return $this->render($template, [
+            ...$data,
+            'stations' => $stations->findStationsLavage(null, $centreIds),
         ]);
     }
 

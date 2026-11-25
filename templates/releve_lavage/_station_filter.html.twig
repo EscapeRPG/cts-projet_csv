@@ -1,0 +1,13 @@
+<div class="filter-dropdown">
+    <button type="button" class="dropdown-toggle">Stations</button>
+    <div class="dropdown-menu" data-filter-list="station" data-filter-input-type="radio">
+        {% for station in stations %}
+            <label>
+                <input type="radio" name="station" value="{{ station.id }}"
+                    {{ selectedStation is not null and station.id == selectedStation.id ? 'checked' : '' }}
+                    {{ stationRequired|default(false) ? 'required' : '' }}>
+                {{ station.ville }}
+            </label>
+        {% endfor %}
+    </div>
+</div>

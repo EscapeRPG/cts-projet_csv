@@ -42,6 +42,22 @@ class ReleveJournalier
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $commentaire = null;
 
+    /** @var array<string, array{cb: string, especes: string, cheque: string, bl: string, jetons: int}>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $ventilationLavages = null;
+
+    /** @return array<string, array{cb: string, especes: string, cheque: string, bl: string, jetons: int}>|null */
+    public function getVentilationLavages(): ?array
+    {
+        return $this->ventilationLavages;
+    }
+
+    /** @param array<string, array{cb: string, especes: string, cheque: string, bl: string, jetons: int}> $ventilation */
+    public function setVentilationLavages(array $ventilation): void
+    {
+        $this->ventilationLavages = $ventilation;
+    }
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 

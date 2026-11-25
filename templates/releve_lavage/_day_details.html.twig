@@ -29,7 +29,8 @@
 
     {{ form_start(form, {attr: {
         id: 'releve-journalier-form',
-        'data-releve-form': ''
+        'data-releve-form': '',
+        'data-imported-daily-revenue': importedDailyRevenueCents ?? false
     }}) }}
 
     {% include 'releve_lavage/releve/_summary.html.twig' %}
@@ -38,6 +39,7 @@
         {% include 'releve_lavage/releve/_equipments.html.twig' %}
         {% include 'releve_lavage/releve/_products.html.twig' %}
         {% include 'releve_lavage/releve/_services.html.twig' %}
+        {% include 'releve_lavage/releve/_ventilation.html.twig' %}
     </div>
 
     {% do form.relevesEquipements.setRendered %}
@@ -47,4 +49,5 @@
     {{ form_end(form, {render_rest: false}) }}
 {% else %}
     {% include 'releve_lavage/releve/_readonly.html.twig' %}
+    {% include 'releve_lavage/releve/_ventilation.html.twig' %}
 {% endif %}

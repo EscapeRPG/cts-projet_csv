@@ -1,0 +1,142 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Consultation du chiffre d’affaires Astikoto{% endblock %}
+
+{% block body %}
+    <div class="suivi-container">
+        <div class="sidenav">
+            <form method="get" action="{{ path('app_station_consultation') }}" class="filter-form"
+                  data-consultation-filters>
+                <div class="filters-container">
+                    {% include 'releve_lavage/_station_filter.html.twig' with {stationRequired: true} %}
+                    <label>Du <input type="date" name="debut" value="{{ start }}" required></label>
+                    <label>Au <input type="date" name="fin" value="{{ end }}" required></label>
+                    <div class="filter-dropdown">
+                        <button type="button" class="dropdown-toggle">Lavages<span
+                                data-lavage-count>{% if selectedLavages %} ({{ selectedLavages|length }}){% endif %}</span>
+                        </button>
+                        <div class="dropdown-menu">
+                            {% for lavage in lavages %}
+                                <label>
+                                    <input type="checkbox" name="lavages[]"
+                                           value="{{ lavage }}" {{ lavage in selectedLavages ? 'checked' }}>
+                                    {{ lavage }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <noscript>
+                        <button type="submit">Afficher</button>
+                    </noscript>
+                </div>
+            </form>
+        </div>
+
+        <div class="centres-pros-wrapper">
+            {% block consultation_results %}
+                <div class="pro-stats-container" style="max-height: unset" data-ajax-results aria-live="polite">
+                    {% if error %}
+                        <p role="alert">{{ error }}</p>
+                    {% elseif results is null %}
+                        <p>Sélectionnez une station et une période.</p>
+                    {% else %}
+                        {% include 'releve_lavage/consultation/_summary.html.twig' %}
+                        {% if results.unavailableDays %}
+                            <p>{{ results.unavailableDays }} jour(s) avec un relevé historique sans détail par type de
+                                lavage.</p>
+                        {% endif %}
+
+                        <div class="pro-stats-panel releves-panels">
+                            {% include 'releve_lavage/consultation/_station.html.twig' %}
+                            {% for name in ['produits', 'prestations'] %}
+                                {% set section = results.sections[name] %}
+                                {% include 'releve_lavage/releve/_readonly_lines.html.twig' with {
+                                    title: section.title, lines: section.rows, nameProperty: 'label',
+                                    fields: section.fields, totals: section.totals, amountsInCents: true
+                                } only %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="pro-stats-panel releves-panels">
+                            <div class="stats-wrapper">
+                                <div class="stats-panel">
+                                    <h2 class="releve-title">Détail par type de lavage</h2>
+                                    <div class="releve-table-wrapper">
+                                        <table class="releve-table">
+                                            <thead>
+                                            <tr>
+                                                <th>Équipement</th>
+                                                <th>Lavage</th>
+                                                <th>CB</th>
+                                                <th>Espèces</th>
+                                                <th>Chèques</th>
+                                                <th>BL</th>
+                                                <th>Jetons</th>
+                                                <th>CA</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for portique, types in results.lavages %}
+                                                {% for type, amounts in types %}
+                                                    <tr>
+                                                        <td>{{ portique }}</td>
+                                                        <td>{{ type }}</td>
+                                                        <td>{{ amounts.cb|money }}</td>
+                                                        <td>{{ amounts.especes|money }}</td>
+                                                        <td>{{ amounts.cheque|money }}</td>
+                                                        <td>{{ amounts.bl|money }}</td>
+                                                        <td>{{ amounts.jetons }}</td>
+                                                        <td>{{ (amounts.cb + amounts.especes + amounts.cheque + amounts.bl)|money }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            {% else %}
+                                                <tr>
+                                                    <td colspan="8">Aucun détail de lavage sur la période.</td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                            <tfoot>
+                                            <tr class="calendar-total-row">
+                                                <th colspan="7">Écart sans type de lavage attribué</th>
+                                                <th>{{ results.adjustment|money }}</th>
+                                            </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="stats-wrapper">
+                                <div class="stats-panel" style="max-height: 350px;">
+                                    <h2 class="releve-title">CA par jour</h2>
+                                    <div class="releve-table-wrapper">
+                                        <table class="releve-table">
+                                            <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>CA</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for date, amount in results.days %}
+                                                <tr>
+                                                    <td>{{ date|date('d/m/Y') }}</td>
+                                                    <td>{{ amount|money }}</td>
+                                                </tr>
+                                            {% else %}
+                                                <tr>
+                                                    <td colspan="2">Aucune donnée sur la période.</td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endblock %}
+        </div>
+    </div>
+{% endblock %}

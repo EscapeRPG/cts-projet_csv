@@ -76,7 +76,7 @@
                         {% set borneForm = attribute(form.relevesEquipements, row.formIndex) %}
                         {% set portiqueForm = attribute(form.relevesEquipements, row.portiqueFormIndex) %}
 
-                        <tr class="total" data-borne-total-row>
+                        <tr class="total recap" data-borne-total-row>
                             <th class="releve-item">Total {{ row.libelle }}</th>
 
                             {% for name, totalName in {

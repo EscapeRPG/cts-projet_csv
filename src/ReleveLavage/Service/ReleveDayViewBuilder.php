@@ -24,6 +24,7 @@ final readonly class ReleveDayViewBuilder
         private FormFactoryInterface $formFactory,
         private EntityManagerInterface $entityManager,
         private UrlGeneratorInterface $urlGenerator,
+        private VentilationLavages $ventilationLavages,
     ) {
     }
 
@@ -35,6 +36,7 @@ final readonly class ReleveDayViewBuilder
     {
         $releve = $this->initializer->loadOrCreate($station, $date, $user);
         $dto = $this->mapper->toDTO($releve);
+        $dto->ventilationLavages = $this->ventilationLavages->forReport($releve);
         $formOptions = [
             'action' => $this->urlGenerator->generate('app_station_releves_day', [
                 'station' => $station->getId(),
@@ -61,6 +63,7 @@ final readonly class ReleveDayViewBuilder
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->mapper->mapToEntity($dto, $releve);
+            $releve->setVentilationLavages($dto->ventilationLavages);
             $now = new \DateTimeImmutable();
             $releve->markAsModified($user, $now);
             if ($request->request->getString('intent') === 'validate') {
@@ -70,10 +73,15 @@ final readonly class ReleveDayViewBuilder
             $this->entityManager->flush();
 
             $dto = $this->mapper->toDTO($releve);
+            $dto->ventilationLavages = $releve->getVentilationLavages();
             $form = $this->formFactory->create(CreateReleveJournalierType::class, $dto, $formOptions);
         }
 
         $monthlyRevenue = $this->revenueCalculator->getMonthlyRevenue($station, $date);
+        $today = new \DateTimeImmutable();
+        $importedDailyRevenue = $releve->getId() === null
+            ? $this->revenueCalculator->getImportedDailyRevenue($station, $date)
+            : null;
         $current = $monthlyRevenue->getTotalCents();
         $comparisons = [];
 
@@ -93,9 +101,12 @@ final readonly class ReleveDayViewBuilder
             'releve' => $releve,
             'equipements' => $this->equipementsBuilder->build($releve),
             'releveTotals' => $this->totalsCalculator->calculate($dto),
+            'ventilationLavages' => $dto->ventilationLavages,
+            'importedDailyRevenueCents' => $importedDailyRevenue,
             'monthlyRevenueCents' => $current,
             'monthlyRevenue' => $monthlyRevenue,
-            'annualRevenueBreakdown' => $this->revenueCalculator->getAnnualRevenueBreakdown($station, new \DateTimeImmutable()),
+            'annualRevenues' => $this->revenueCalculator->getAnnualRevenues($station, $today),
+            'annualRevenueBreakdown' => $this->revenueCalculator->getAnnualRevenueBreakdown($station, $today),
             'monthlyComparisons' => $comparisons,
             'editing' => !$releve->isValidated() || $request->query->getBoolean('edit'),
             'editUrl' => $this->urlGenerator->generate('app_station_releves_day', [

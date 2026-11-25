@@ -1,4 +1,5 @@
 import {bindYearFilter, bindYearRangeFilter} from "./filters/year_filter.js";
+import {refreshResults} from "./filters/ajax_results.js";
 import {openFilter} from "./filters/dropdowns.js";
 import {initEncoursFilters} from "./filters/encours.js";
 import {initSuiviFilters} from "./filters/suivi.js";
@@ -18,6 +19,21 @@ function initFiltersUi() {
 
     const form = filtersRoot.querySelector('.filter-form');
     if (!(form instanceof HTMLFormElement)) return;
+
+    if (form.hasAttribute('data-consultation-filters')) {
+        const lavageCount = form.querySelector('[data-lavage-count]');
+        const refreshConsultation = () => {
+            const selected = form.querySelectorAll('input[name="lavages[]"]:checked').length;
+            if (lavageCount) lavageCount.textContent = selected ? ` (${selected})` : '';
+            if (form.querySelector('input[name="station"]:checked')) void refreshResults(form);
+        };
+        form.addEventListener('change', refreshConsultation);
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            refreshConsultation();
+        });
+        return;
+    }
 
     const currentRoute = String(form.dataset.currentRoute ?? '');
 

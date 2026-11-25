@@ -12,21 +12,7 @@
                   data-preserve-centre-on-clear="{{ (is_granted('ROLE_CTS') and not is_granted('ROLE_ADMIN')) ? '1' : '0' }}"
             >
                 <div class="filters-container">
-                    <div class="filter-dropdown">
-                        <button type="button" class="dropdown-toggle">
-                            Stations
-                        </button>
-
-                        <div class="dropdown-menu" data-filter-list="station" data-filter-input-type="radio">
-                            {% for station in stations %}
-                                <label>
-                                    <input type="radio" name="station" value="{{ station.id }}"
-                                        {{ selectedStation is not null and station.id == selectedStation.id ? 'checked' : '' }}>
-                                    {{ station.ville }}
-                                </label>
-                            {% endfor %}
-                        </div>
-                    </div>
+                    {% include 'releve_lavage/_station_filter.html.twig' %}
                 </div>
             </form>
         </div>

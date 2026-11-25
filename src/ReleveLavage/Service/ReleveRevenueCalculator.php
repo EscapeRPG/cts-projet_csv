@@ -3,6 +3,7 @@
 namespace App\ReleveLavage\Service;
 
 use App\Organisation\Entity\Centre;
+use App\ReleveLavage\Repository\PortiqueImporteRepository;
 use App\ReleveLavage\Repository\ReleveEquipementRepository;
 use App\ReleveLavage\Repository\RelevePrestationRepository;
 use App\ReleveLavage\Repository\ReleveProduitRepository;
@@ -14,6 +15,7 @@ final readonly class ReleveRevenueCalculator
         private ReleveEquipementRepository $equipementRepository,
         private ReleveProduitRepository $produitRepository,
         private RelevePrestationRepository $prestationRepository,
+        private PortiqueImporteRepository $portiqueImporteRepository,
     ) {
     }
 
@@ -27,11 +29,7 @@ final readonly class ReleveRevenueCalculator
         $from = $month->modify('first day of this month')->setTime(0, 0);
         $until = $from->modify('first day of next month');
 
-        return new MonthlyRevenue(
-            $this->equipementRepository->sumRevenueForPeriod($station, $from, $until),
-            $this->produitRepository->sumRevenueForPeriod($station, $from, $until),
-            $this->prestationRepository->sumRevenueForPeriod($station, $from, $until),
-        );
+        return $this->getPeriodRevenue($station, $from, $until);
     }
 
     public function getAnnualRevenueBreakdown(Centre $station, \DateTimeImmutable $referenceDate): MonthlyRevenue
@@ -39,15 +37,30 @@ final readonly class ReleveRevenueCalculator
         $from = $referenceDate->setDate((int) $referenceDate->format('Y'), 1, 1)->setTime(0, 0);
         $until = $from->modify('+1 year');
 
+        return $this->getPeriodRevenue($station, $from, $until);
+    }
+
+    public function getImportedDailyRevenue(Centre $station, \DateTimeImmutable $date): ?int
+    {
+        $rows = $this->portiqueImporteRepository->sumRevenueByDate($station, $date, $date->modify('+1 day'));
+
+        return $rows[0]['revenueCents'] ?? null;
+    }
+
+    private function getPeriodRevenue(Centre $station, \DateTimeImmutable $from, \DateTimeImmutable $until): MonthlyRevenue
+    {
+        $imports = $this->portiqueImporteRepository->sumRevenueByDate($station, $from, $until);
+
         return new MonthlyRevenue(
-            $this->equipementRepository->sumRevenueForPeriod($station, $from, $until),
+            $this->equipementRepository->sumRevenueForPeriod($station, $from, $until)
+                + array_sum(array_column($imports, 'revenueCents')),
             $this->produitRepository->sumRevenueForPeriod($station, $from, $until),
             $this->prestationRepository->sumRevenueForPeriod($station, $from, $until),
         );
     }
 
     /**
-     * Totaux des années civiles N-2 à N, pour tous les relevés enregistrés.
+     * Totaux des années civiles N-2 à N, avec les imports des jours sans relevé.
      * @return list<array{year: int, revenueCents: int, evolution: ?float}>
      */
     public function getAnnualRevenues(Centre $station, \DateTimeImmutable $referenceDate): array
@@ -62,7 +75,7 @@ final readonly class ReleveRevenueCalculator
         $from = $referenceDate->setDate($year - 2, 1, 1)->setTime(0, 0);
         $until = $from->modify('+3 years');
         $months = [];
-        foreach ([$this->equipementRepository, $this->produitRepository, $this->prestationRepository] as $repository) {
+        foreach ([$this->equipementRepository, $this->produitRepository, $this->prestationRepository, $this->portiqueImporteRepository] as $repository) {
             foreach ($repository->sumRevenueByDate($station, $from, $until) as $row) {
                 $key = $row['date']->format('Y-m');
                 $months[$key] ??= [

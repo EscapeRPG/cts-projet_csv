@@ -1,0 +1,53 @@
+{% if ventilationLavages is not empty %}
+    <div class="stats-panel">
+        <details>
+            <summary>Détail par type de lavage</summary>
+            {% if editing %}
+                <p>Corrigez les totaux des portiques, puis reportez ici les corrections dont le type de lavage est connu.</p>
+            {% endif %}
+            <table class="releve-table">
+                <thead>
+                    <tr><th>Portique</th><th>Lavage</th><th>CB</th><th>Espèces</th><th>Chèques</th><th>BL</th><th>Jetons</th></tr>
+                </thead>
+                <tbody>
+                    {% for key, amounts in ventilationLavages %}
+                        {% set parts = key|split('-') %}
+                        <tr>
+                            <td>{{ parts[0] starts with 'p' ? 'Portique ' ~ parts[0]|slice(1) : 'Équipement ' ~ parts[0]|slice(1) }}</td>
+                            <td>{{ parts[1] }}</td>
+                            {% for field in ['cb', 'especes', 'cheque', 'bl', 'jetons'] %}
+                                <td>
+                                    {% if editing %}
+                                        {{ form_widget(attribute(attribute(form.ventilationLavages, key), field), {
+                                            attr: {'aria-label': field ~ ' ' ~ key, 'data-ventilation-input': field}
+                                        }) }}
+                                        {{ form_errors(attribute(attribute(form.ventilationLavages, key), field)) }}
+                                    {% elseif field == 'jetons' %}
+                                        {{ amounts[field] }}
+                                    {% else %}
+                                        {{ ((amounts[field] ?? 0) * 100)|round|money }}
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="2">Écart sans type de lavage attribué</th>
+                        {% for field in ['cb', 'especes', 'cheque', 'bl', 'jetons'] %}
+                            {% set difference = releveTotals.portiques[field] %}
+                            {% for amounts in ventilationLavages %}
+                                {% set difference = difference - (field == 'jetons' ? amounts[field] : ((amounts[field] ?? 0) * 100)|round) %}
+                            {% endfor %}
+                            <td data-ventilation-adjustment="{{ field }}">{{ field == 'jetons' ? difference : difference|money }}</td>
+                        {% endfor %}
+                    </tr>
+                </tfoot>
+            </table>
+        </details>
+    </div>
+{% endif %}
+{% if editing %}
+    {% do form.ventilationLavages.setRendered %}
+{% endif %}
