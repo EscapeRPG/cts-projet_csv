@@ -105,11 +105,11 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
 
     protected function prepareRow(array $row, UploadedFile $file): ?array
     {
-        if (array_all($row, static fn (mixed $value): bool => trim(str_replace(
-            ["\u{00A0}", "\u{202F}", "\u{FEFF}"],
-            '',
-            (string) $value,
-        )) === '')) {
+        if (array_all($row, static fn(mixed $value): bool => trim(str_replace(
+                ["\u{00A0}", "\u{202F}", "\u{FEFF}"],
+                '',
+                (string)$value,
+            )) === '')) {
             return null;
         }
 
@@ -117,7 +117,7 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
         if (!array_key_exists('date', $row)) {
             throw new \RuntimeException('Colonne « Date » introuvable dans les en-têtes du CSV. Vérifiez la ligne de titre et le séparateur « ; ».');
         }
-        if (trim((string) $row['date']) === '') {
+        if (trim((string)$row['date']) === '') {
             throw new \RuntimeException(sprintf(
                 'Date absente dans la ligne de données n° %d (hors en-têtes et lignes vides). Aucune donnée de ce fichier n’a été enregistrée.',
                 $this->dataRowNumber,
@@ -130,8 +130,8 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
         $row['centre_id'] = $this->centre->getId();
 
         foreach (['jetons', 'jetons_gratuits', 'cles'] as $column) {
-            $value = trim((string) ($row[$column] ?? ''));
-            $row[$column] = $value === '' ? null : (int) $value;
+            $value = trim((string)($row[$column] ?? ''));
+            $row[$column] = $value === '' ? null : (int)$value;
         }
 
         $row['num_portique'] = $this->extractPortiqueNumber(
@@ -143,9 +143,10 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
 
     public function importFromFileForCentre(
         UploadedFile $file,
-        Reseau $reseau,
-        Centre $centre,
-    ): int {
+        Reseau       $reseau,
+        Centre       $centre,
+    ): int
+    {
         if ($centre->getType() !== TypeCentre::STATION_LAVAGE) {
             throw new \InvalidArgumentException('Le centre sélectionné n’est pas une station de lavage.');
         }
@@ -155,7 +156,7 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
 
         try {
             return $this->em->getConnection()->transactional(
-                fn (): int => parent::importFromFile($file, $reseau),
+                fn(): int => parent::importFromFile($file, $reseau),
             );
         } finally {
             $this->centre = null;
@@ -173,14 +174,8 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
             throw new \LogicException('Aucune station de lavage valide n’a été sélectionnée.');
         }
 
-        return (bool) $this->em->getConnection()->fetchOne(
-            <<<'SQL'
-                SELECT 1
-                FROM imported_files
-                WHERE filename = :name
-                  AND reseau_id = :reseau
-                  AND centre_id = :centre
-                SQL,
+        return (bool)$this->em->getConnection()->fetchOne(
+            'SELECT 1 FROM imported_files WHERE filename = :name AND reseau_id = :reseau AND centre_id = :centre',
             [
                 'name' => $file->getClientOriginalName(),
                 'reseau' => $reseau->getId(),
@@ -216,6 +211,6 @@ final class ImportAstikotoFileService extends AbstractCsvImportService
             ));
         }
 
-        return (int) $matches[1];
+        return (int)$matches[1];
     }
 }
