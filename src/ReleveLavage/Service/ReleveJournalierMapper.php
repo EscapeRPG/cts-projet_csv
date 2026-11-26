@@ -98,18 +98,34 @@ final readonly class ReleveJournalierMapper
         return $dto;
     }
 
-    private function applyEquipmentDTO(ReleveEquipementDTO $dto, ReleveEquipement $line, ?ReleveEquipementDTO $portique): void
+    private function applyEquipmentDTO(
+        ReleveEquipementDTO  $dto,
+        ReleveEquipement     $line,
+        ?ReleveEquipementDTO $portique
+    ): void
     {
-        if ($dto->isBorne()) {
-            $line->setTotalCb($dto->totalCb)->setTotalEspeces($dto->totalEspeces)
-                ->setTotalCheque($dto->totalCheque)->setTotalJetons($dto->totalJetons)->setTotalBl($dto->totalBl);
+        if (!$dto->isBorne()) {
+            $line
+                ->setCb($dto->cb)
+                ->setEspeces($dto->especes)
+                ->setCheque($dto->cheque)
+                ->setJetons($dto->jetons)
+                ->setBl($dto->bl);
+
+            return;
         }
+
         $line
-            ->setCb($dto->isBorne() ? ($dto->totalCb === null ? '0.00' : $this->subtractMoney($dto->totalCb, $portique?->cb ?? '0')) : $dto->cb)
-            ->setEspeces($dto->isBorne() ? ($dto->totalEspeces === null ? '0.00' : $this->subtractMoney($dto->totalEspeces, $portique?->especes ?? '0')) : $dto->especes)
-            ->setCheque($dto->isBorne() ? ($dto->totalCheque === null ? '0.00' : $this->subtractMoney($dto->totalCheque, $portique?->cheque ?? '0')) : $dto->cheque)
-            ->setJetons($dto->isBorne() ? ($dto->totalJetons === null ? 0 : $dto->totalJetons - ($portique?->jetons ?? 0)) : $dto->jetons)
-            ->setBl($dto->isBorne() ? ($dto->totalBl === null ? '0.00' : $this->subtractMoney($dto->totalBl, $portique?->bl ?? '0')) : $dto->bl);
+            ->setTotalCb($dto->totalCb)
+            ->setTotalEspeces($dto->totalEspeces)
+            ->setTotalCheque($dto->totalCheque)
+            ->setTotalJetons($dto->totalJetons)
+            ->setTotalBl($dto->totalBl)
+            ->setCb($dto->totalCb === null ? '0.00' : $this->subtractMoney($dto->totalCb, $portique?->cb ?? '0'))
+            ->setEspeces($dto->totalEspeces === null ? '0.00' : $this->subtractMoney($dto->totalEspeces, $portique?->especes ?? '0'))
+            ->setCheque($dto->totalCheque === null ? '0.00' : $this->subtractMoney($dto->totalCheque, $portique?->cheque ?? '0'))
+            ->setJetons($dto->totalJetons === null ? 0 : $dto->totalJetons - ($portique?->jetons ?? 0))
+            ->setBl($dto->totalBl === null ? '0.00' : $this->subtractMoney($dto->totalBl, $portique?->bl ?? '0'));
     }
 
     private function addMoney(string $left, string $right): string

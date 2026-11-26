@@ -16,17 +16,19 @@ final readonly class ReleveJournalierInitializer
     public function __construct(
         private ReleveJournalierRepository $releveRepository,
         private PortiqueImporteRepository  $portiqueRepository,
-    ) {
+    )
+    {
     }
 
     /**
      * @throws Exception
      */
     public function loadOrCreate(
-        Centre $station,
+        Centre             $station,
         \DateTimeImmutable $date,
-        User $user,
-    ): ReleveJournalier {
+        User               $user,
+    ): ReleveJournalier
+    {
         $existing = $this->releveRepository->findOneByCentreAndDate($station, $date);
 
         if ($existing instanceof ReleveJournalier) {
